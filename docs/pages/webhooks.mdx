@@ -1,6 +1,6 @@
 ---
 title: Webhooks
-description: Receive sf./kr. prefixed verification.completed and verification.failed events when a verification reaches a terminal status.
+description: Receive sf./kr. prefixed verification.completed and verification.failed events, plus ongoing monitoring status changes.
 sidebar_label: Webhooks
 sidebar_icon: webhook
 ---
@@ -62,9 +62,27 @@ Each OpenAPI schema maps to a specific key in the webhook JSON body:
 | --- | --- | --- | --- |
 | `sf.verification.completed` / `kr.verification.completed` | Verification finished successfully | `success` | `SUCCESS` |
 | `sf.verification.failed` / `kr.verification.failed` | Verification did not succeed | `failure` | `FAILED` or `ERROR` |
+| `sf.verification.status.changed` | Ongoing monitoring reported an update on an AML or Business AML check | `success` or `failure` (follows `data.status`) | `SUCCESS` or `FAILED` |
 | `batch.*` | Mixed verification session lifecycle (see [Mixed Verification](/mixed-verification)) | varies | session status |
 
 No per-verification webhook is sent while the verification is still `PENDING`.
+
+## Ongoing monitoring updates
+
+AML and Business AML checks created with [ongoing monitoring](/endpoints/aml-screening#ongoing-monitoring) can send `sf.verification.status.changed` after the original completed or failed event.
+
+- It is sent when an updated result is `SUCCESS` or `FAILED`, even if that is the same status as before. Compare with `data.previous_status`, and review `data.response_data`.
+- If no updated result can be retrieved, the stored verification is unchanged and no webhook is sent.
+- The same `data.id` is reused, so do not discard the event as a duplicate delivery. Use `data.status_changed_at` to tell updates apart.
+
+| Field in `data` | Description |
+| --- | --- |
+| `previous_status` | Status before the latest update. `null` if there has been none. |
+| `status_changed_at` | Time of the latest update. `null` if there has been none. |
+| `status_change_reason` | `ongoing_monitoring`, or an empty string if there has been no update. |
+| `status_change_history` | List of updates, each with `at`, `from_status`, `to_status`, `reason` and `event`. |
+
+The same fields are returned when you retrieve verifications.
 
 ## Payload shape
 
@@ -166,6 +184,8 @@ app.post("/webhooks/verify-africa", (req, res) => {
     console.log("passed", data.id, data.verification_type, data.status);
   } else if (event === "verification.failed") {
     console.log("failed", data.id, data.verification_type, data.status);
+  } else if (event === "sf.verification.status.changed") {
+    console.log("updated", data.id, data.previous_status, data.status);
   }
 
   return res.status(200).json({ received: true });
@@ -178,7 +198,7 @@ app.post("/webhooks/verify-africa", (req, res) => {
 - Validate the bearer token when auth is enabled
 - Return `200` quickly; process heavy work asynchronously
 - Switch on both `event` and `data.verification_type` using the OpenAPI enums
-- Idempotently handle retries with `data.id`
+- Idempotently handle retries with `data.id` and `event` (add `data.status_changed_at` for status changes)
 
 ## Service status
 
