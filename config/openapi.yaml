@@ -11896,7 +11896,7 @@
           "webhooks"
         ],
         "summary": "sf.verification.status.changed",
-        "description": "Sent when ongoing monitoring reports an update on an AML or Business AML check (Live only) and the updated result is `SUCCESS` or `FAILED`, even if the status did not change. The envelope `status` follows `data.status`.\n\n**Auth:** when webhook auth is enabled, requests include `Authorization: Bearer <webhook_token>`.\n\n**Your endpoint must return HTTP 200.** Non-200 responses are retried up to 3 times (30s delay).",
+        "description": "Sent when ongoing monitoring reports an update on an AML or Business AML check (Live only) and the refreshed result is terminal (`SUCCESS` or `FAILED`), even if the status did not change. The envelope `status` follows `data.status`.\n\n**Auth:** when webhook auth is enabled, requests include `Authorization: Bearer <webhook_token>`.\n\n**Your endpoint must return HTTP 200.** Non-200 responses are retried up to 3 times (30s delay).",
         "parameters": [
           {
             "name": "Authorization",

@@ -71,8 +71,8 @@ No per-verification webhook is sent while the verification is still `PENDING`.
 
 AML and Business AML checks created with [ongoing monitoring](/endpoints/aml-screening#ongoing-monitoring) can send `sf.verification.status.changed` after the original completed or failed event.
 
-- It is sent when an updated result is `SUCCESS` or `FAILED`, even if that is the same status as before. Compare with `data.previous_status`, and review `data.response_data`.
-- If no updated result can be retrieved, the stored verification is unchanged and no webhook is sent.
+- It is sent when the refreshed result is terminal (`SUCCESS` or `FAILED`), even if that matches the previous status. Compare with `data.previous_status`, and review `data.response_data`.
+- If the refreshed result is not terminal, no `sf.verification.status.changed` webhook is sent.
 - The same `data.id` is reused, so do not discard the event as a duplicate delivery. Use `data.status_changed_at` to tell updates apart.
 
 | Field in `data` | Description |
