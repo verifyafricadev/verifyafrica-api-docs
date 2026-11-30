@@ -187,7 +187,7 @@
                           1440
                         ],
                         "default": 60,
-                        "description": "Link mode only. Hosted link lifetime in minutes. One of 15, 30, 60, 120, 240. Defaults to 60. Omit in direct mode. Allowed: 15, 30, 60, 120, 240, or 1440 (24 hours)."
+                        "description": "Link mode only. Hosted link lifetime in minutes. One of 15, 30, 60, 120, 240, 1440 (24 hours). Defaults to 60. Omit in direct mode."
                       },
                       "country": {
                         "type": "string",
@@ -11467,7 +11467,12 @@
                 "description": "Full hosted capture URL for customer redirect."
               },
               "link_type": {
-                "type": "string"
+                "type": "string",
+                "enum": [
+                  "sf_link",
+                  "verify_link"
+                ],
+                "description": "`sf_link` for provider-hosted capture pages, `verify_link` for VerifyAfrica-hosted verification pages."
               },
               "ttl_minutes": {
                 "type": "integer",
