@@ -5,11 +5,15 @@ sidebar_label: Government Registry Checks
 sidebar_icon: landmark
 ---
 
-# Government Registry Checks
+**Test vs production**
+
+On **test**, identity values are sandbox-specific — you must use the sandbox IDs listed in these docs. Real government IDs fail on test.
+
+On **production**, you can use any real government ID. Sandbox values do not work with live credentials.
 
 Verify identity and registry records against official government databases across Côte d'Ivoire, Ghana, Kenya, Nigeria, South Africa, and the United States.
 
-**Direct mode** is always available. **Link mode** is only available for checks that support Korapay facial matching, and only when you set `input_data.require_selfie` to `true` so the customer can capture a selfie on the hosted page.
+**Direct mode** is always available. **Link mode** is only available for checks that support facial matching, and only when you set `input_data.require_selfie` to `true` so the customer can capture a selfie on the hosted page.
 
 | Mode | When you can use it | What you send | What create returns |
 | --- | --- | --- | --- |
@@ -18,15 +22,15 @@ Verify identity and registry records against official government databases acros
 
 Use [Webhooks](/webhooks) (`kr.verification.completed` / `kr.verification.failed`) or `GET …/requests/?verification_id=…` for the terminal result in both modes.
 
-Billing for registry checks is deferred until the check is submitted to Korapay (not at HTTP create).
+Billing for registry checks is deferred until the check is submitted upstream (not at HTTP create).
 
-:::tip API Reference
+**API Reference**
+
 Jump directly to the interactive API docs:
 
 - [API reference](/api) — schemas, examples, and playground
 - Create: `POST /api/v2/public/verifications/requests/government_registry_checks/`
 - Detail: `GET /api/v2/public/verifications/requests/?verification_id={verification_id}`
-:::
 
 ## Countries
 
@@ -61,7 +65,7 @@ Sending `mode: "link"` without `require_selfie: true`, or on a check that does n
 
 ### Checks that support selfie (link mode allowed)
 
-These match Korapay Identity facial matching (`validation.selfie`):
+These support facial matching (`validation.selfie`):
 
 | Country | Checks |
 | --- | --- |
@@ -168,20 +172,72 @@ Response includes `data.link.url`. The customer captures a selfie (and any field
 
 Create returns `PENDING`. Listen for `kr.verification.completed` / `kr.verification.failed`, or poll GET detail.
 
-## Sandbox testing
+## Sandbox testing (required on test)
 
-With Korapay **test** secret keys, only [Korapay sandbox identity numbers](https://developers.korapay.com/docs/testing-your-integration) work. Real NINs/BVNs return “data not found”. Live keys are required for real identities.
+When your VerifyAfrica environment is on **test** (sandbox), you **must** use the sandbox identity values below. Real government IDs (real NIN, BVN, passport, etc.) return “data not found” / fail on test.
 
-Each check page lists its sandbox values. For example:
+- Put the value in the check’s primary `input_data` field (column **Request key**).
+- Use the **Valid** row for a successful match; use **Invalid** to exercise failure paths.
+- Live / production credentials require real IDs — sandbox values will not work there.
 
-| Check | Valid sandbox input |
-| --- | --- |
-| [Côte d'Ivoire National ID](./ci-national-id-lookup) | `national_id`: `00112233440` |
-| [Ghana SSNIT](./gh-ssnit-lookup) | `ssnit_number`: `C987464748977` |
-| [Kenya National ID](./ke-national-id-lookup) | `national_id`: `25219766` |
-| [Nigeria NIN](./ng-nin-verification) | `nin`: `55555555555` |
-| [South Africa ID](./za-said-verification) | `id_number`: `8012185201077` |
-| [United States SSN](./us-ssn-verification) | `ssn`: `765439022`, `first_name`: `John`, `last_name`: `Smith`, `phone_number`: `+12109041086`, `date_of_birth`: `1995-01-23` |
+### 🇳🇬 Nigeria
+
+| Check | `verification_type` | Request key | Valid | Invalid |
+| --- | --- | --- | --- | --- |
+| [BVN](./ng-bvn-verification) | `ng_bvn_verification` | `bvn` | `22222222222` | `00000000000` |
+| [NIN](./ng-nin-verification) | `ng_nin_verification` | `nin` | `55555555555` | `00000000000` |
+| [Virtual NIN](./ng-virtual-nin-verification) | `ng_virtual_nin_verification` | `virtual_nin` | `KO111111111111IL` | `KO000000000000II` |
+| [Passport](./ng-passport-verification) | `ng_passport_verification` | `passport_id` | `A01234567` | `A00000000` |
+| [Phone lookup](./ng-phone-number-lookup) | `ng_phone_number_lookup` | `phone_number` | `08000000000` | `08000000001` |
+| [Advanced phone](./ng-advanced-phone-number-verification) | `ng_advanced_phone_number_verification` | `phone_number` | `08000000000` | `08000000001` |
+| [CAC](./ng-cac-lookup) | `ng_cac_lookup` | `cac_number` | `RC00000011` | `RC11111111` |
+
+Nigeria passport also requires `last_name` in direct mode (any non-empty last name works for the sandbox passport).
+
+### 🇬🇭 Ghana
+
+| Check | `verification_type` | Request key | Valid | Invalid |
+| --- | --- | --- | --- | --- |
+| [SSNIT](./gh-ssnit-lookup) | `gh_ssnit_lookup` | `ssnit_number` | `C987464748977` | `C000000000000` |
+| [Driver's licence](./gh-drivers-license-lookup) | `gh_drivers_license_lookup` | `license_number` | `070667` | `000000` |
+| [Passport](./gh-passport-lookup) | `gh_passport_lookup` | `passport_number` | `G0000555` | `G0000000` |
+| [Voter card](./gh-voter-card-lookup) | `gh_voter_card_lookup` | `voter_id` | `9001330422` | `0000000000` |
+
+Voter card also requires `type`: `old_voters_card` or `new_voters_card`.
+
+### 🇰🇪 Kenya
+
+| Check | `verification_type` | Request key | Valid | Invalid |
+| --- | --- | --- | --- | --- |
+| [National ID](./ke-national-id-lookup) | `ke_national_id_lookup` | `national_id` | `25219766` | `00000000` |
+| [Passport](./ke-passport-lookup) | `ke_passport_lookup` | `passport_number` | `A2011111` | `A0000000` |
+| [Tax PIN](./ke-tax-pin-verification) | `ke_tax_pin_verification` | `tax_pin` | `A009274635J` | `A0000000000` |
+| [Phone lookup](./ke-phone-number-lookup) | `ke_phone_number_lookup` | `phone_number` | `0723818211` | — |
+
+Kenya phone lookup also requires `type`: `national_id` or `passport`. Only a valid phone sandbox value is published.
+
+### 🇨🇮 Côte d'Ivoire
+
+| Check | `verification_type` | Request key | Valid |
+| --- | --- | --- | --- |
+| [National ID](./ci-national-id-lookup) | `ci_national_id_lookup` | `national_id` | `00112233440` (new) or `C00112233440` (old) |
+| [Residence card](./ci-residence-card-lookup) | `ci_residence_card_lookup` | `residence_card_id` | `11223344555` |
+
+IDs must be 7–12 alphanumeric characters (normalized to uppercase).
+
+### 🇿🇦 South Africa
+
+| Check | `verification_type` | Request key | Valid | Invalid |
+| --- | --- | --- | --- | --- |
+| [SA ID](./za-said-verification) | `za_said_verification` | `id_number` | `8012185201077` | `8000000000001` |
+
+### 🇺🇸 United States
+
+| Check | `verification_type` | Request keys | Valid sandbox values |
+| --- | --- | --- | --- |
+| [SSN](./us-ssn-verification) | `us_ssn_verification` | `ssn`, `first_name`, `last_name`, `phone_number`, `date_of_birth` | `ssn`: `765439022`, `first_name`: `John`, `last_name`: `Smith`, `phone_number`: `+12109041086`, `date_of_birth`: `1995-01-23` |
+
+Only the valid SSN is published for sandbox. Other well-formed SSNs typically come back as not found; see the [SSN page](./us-ssn-verification) for details.
 
 ## Webhooks
 

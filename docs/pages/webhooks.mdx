@@ -5,20 +5,18 @@ sidebar_label: Webhooks
 sidebar_icon: webhook
 ---
 
-# Webhooks
-
 VerifyAfrica can POST verification events to your server so you do not need to hold open HTTP connections or poll for results.
 
 Webhooks fire for verifications created from the **dashboard**, **public API**, **bulk uploads**, and other internal flows — as long as your tenant webhook is configured and active.
 
-:::tip Source of truth
+**Source of truth**
+
 Event names, `verification_type` values, statuses, and the full payload shape are defined in the OpenAPI schemas:
 
-- [Webhook events & payload](/api/webhooks) — `sf.verification.completed`, `kr.verification.completed`, `sf.verification.failed`, and `kr.verification.failed`
+- [Webhook events & payload](/api/webhooks) — `sf.`/`kr.` verification events and mixed-session `batch.*` events
 - Schemas: `WebhookEvent`, `PublicVerificationType`, `VerificationStatus`, `WebhookPayload`
 
-Prefer those schemas over copying examples from this page.
-:::
+Prefer those schemas over copying examples from this page. Mixed session lifecycle events are also covered in [Mixed Verification](/mixed-verification).
 
 ## Public API + webhooks
 
@@ -34,7 +32,7 @@ Recommended flow:
 3. Wait for `sf.` / `kr.` `verification.completed` or `verification.failed` on your webhook URL
 4. Optionally poll `GET /api/v2/public/verifications/requests/?verification_id={id}` if needed
 
-Government registry checks use Korapay Identity and emit **`kr.`** events. Shufti-backed products (document, face, address, AML, KYB, …) emit **`sf.`** events.
+Government registry checks emit **`kr.`** events. Other products (document, face, address, AML, KYB, …) emit **`sf.`** events.
 
 ## Setup
 
@@ -53,7 +51,7 @@ Each OpenAPI schema maps to a specific key in the webhook JSON body:
 | Schema | Payload key | What it defines |
 | --- | --- | --- |
 | `WebhookPayload` | *(root body)* | Full JSON object POSTed to your endpoint |
-| `WebhookEvent` | `event` | `sf.verification.completed`, `kr.verification.completed`, `sf.verification.failed`, `kr.verification.failed` |
+| `WebhookEvent` | `event` | `sf.`/`kr.` verification completed/failed, plus mixed `batch.created` / `batch.pending` / `batch.processing` / `batch.partial` / `batch.failed` / `batch.error` |
 | — | `status` | Envelope status: `success` or `failure` (aligned with `event`) |
 | `VerificationRequestData` | `data` | Verification object nested under the root payload |
 | `PublicVerificationType` | `data.verification_type` | Every public-API product type value |
@@ -64,19 +62,20 @@ Each OpenAPI schema maps to a specific key in the webhook JSON body:
 | --- | --- | --- | --- |
 | `sf.verification.completed` / `kr.verification.completed` | Verification finished successfully | `success` | `SUCCESS` |
 | `sf.verification.failed` / `kr.verification.failed` | Verification did not succeed | `failure` | `FAILED` or `ERROR` |
+| `batch.*` | Mixed verification session lifecycle (see [Mixed Verification](/mixed-verification)) | varies | session status |
 
-No webhook is sent while the verification is still `PENDING`.
+No per-verification webhook is sent while the verification is still `PENDING`.
 
 ## Payload shape
 
 Webhook `data` uses the same public shape as GET detail responses.
 
-- Event names are prefixed by provider: `sf.` for [Shufti](https://developers.shuftipro.com/docs/mobile/parameters/responses#response-events), `kr.` for Kora
+- Event names are prefixed by product family: `sf.` (document, face, address, AML, KYB, …) or `kr.` (government registry)
 - No provider-hosted proof URLs, access tokens, or verification links
 - `input_data` is the resolved request (mode, capture flags, collect for documents, nested document/face/address). Proof HTTPS URLs you submitted are kept; provider-hosted assets are not.
 - For link-mode identity products, `link.url` is the customer capture URL
 - For direct mode, `proofs` / `input_data.*.proof` echo the HTTPS URLs you submitted
-- `response_data` contains the verification result with upstream artifacts stripped. Shufti `response_data.event` values use the `sf.` prefix (for example `sf.verification.accepted`). Korapay Identity (government registry) stores `kr.verification.completed` / `kr.verification.failed` / `kr.verification.pending` on `response_data.event`.
+- `response_data` contains the verification result with upstream artifacts stripped. Identity / screening products store `sf.`-prefixed values on `response_data.event` (for example `sf.verification.accepted`). Government registry stores `kr.verification.completed` / `kr.verification.failed` / `kr.verification.pending`.
 
 Example terminal payload:
 
@@ -189,4 +188,4 @@ If webhooks are delayed or verifications stay `PENDING` longer than usual, check
 
 - Browse [Webhook schemas](/api/webhooks) in the API Reference
 - Configure your webhook URL in the dashboard **API Keys** page
-- Create a verification via the [public API](/introduction)
+- Create a verification via the [public API](/)

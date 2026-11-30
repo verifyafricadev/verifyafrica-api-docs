@@ -9,6 +9,8 @@ export const endpointNavigation: NonNullable<ZudokuConfig["navigation"]> = [
 			{
 				type: "doc",
 				file: "introduction",
+				// Serve at `/` so the first paint is real content (not a client redirect → 404 flash).
+				path: "/",
 				label: "Getting Started",
 				icon: "star",
 			},
@@ -23,6 +25,12 @@ export const endpointNavigation: NonNullable<ZudokuConfig["navigation"]> = [
 				file: "errors",
 				label: "Error Codes",
 				icon: "circle-alert",
+			},
+			{
+				type: "doc",
+				file: "mixed-verification",
+				label: "Mixed Verification",
+				icon: "layers",
 			},
 			{
 				type: "link",

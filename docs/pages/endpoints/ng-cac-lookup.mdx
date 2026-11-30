@@ -4,17 +4,21 @@ description: Lookup company records from the Nigerian Corporate Affairs Commissi
 sidebar_label: Nigeria CAC Lookup
 ---
 
-# Nigeria CAC Lookup
+**Test vs production**
+
+On **test**, identity values are sandbox-specific — you must use the sandbox IDs listed in these docs. Real government IDs fail on test.
+
+On **production**, you can use any real government ID. Sandbox values do not work with live credentials.
 
 Lookup company records from the Nigerian Corporate Affairs Commission (CAC).
 
-:::tip API Reference
+**API Reference**
+
 Jump directly to the interactive API docs:
 
 - [API reference](/api/single-gov-nigeria#nigeria-cac-lookup) — schemas, examples, and playground
 - Create: `POST /api/v2/public/verifications/requests/government_registry_checks/`
 - Detail: `GET /api/v2/public/verifications/requests/?verification_id={verification_id}`
-:::
 
 ## Verification Type
 
@@ -37,6 +41,7 @@ Pass these fields inside `input_data` in your request body.
 | --- | --- | --- | --- |
 | `cac_number` | string | Yes | CAC registration number (e.g., RC00000011). |
 | `registration_name` | string | No | Registered business name for cross-validation. |
+| `registration_type` | string | No | CAC registration type (e.g. `RC`, `BN`). |
 
 ## Modes
 
@@ -52,8 +57,6 @@ Do not send internal `method_type`.
 
 Authenticate with `Authorization: Bearer <VA-…api-key>` and set `verification_type` to `ng_cac_lookup`.
 
-
-
 ```json
 {
   "verification_type": "ng_cac_lookup",
@@ -66,7 +69,14 @@ Authenticate with `Authorization: Bearer <VA-…api-key>` and set `verification_
 
 Listen for `kr.verification.completed` / `kr.verification.failed` (or poll GET detail) for the terminal result.
 
+## Sandbox testing (required on test)
 
+On **test**, use sandbox CAC numbers only. Real RC numbers fail on test.
+
+| Scenario | `input_data.cac_number` |
+| --- | --- |
+| Valid | `RC00000011` |
+| Invalid | `RC11111111` |
 
 ## Example Error Responses
 

@@ -3,12 +3,9 @@ title: Business AML Screening
 description: Screen businesses against global sanctions lists and adverse media.
 sidebar_label: Business AML Screening
 ---
-
-# Business AML Screening
-
 Screen companies, organisations, vessels, and aircraft against sanctions, warnings, fitness and probity, adverse media, SIE, and insolvency records.
 
-Shufti Business AML is name-based. There is no customer document upload.
+Business AML is name-based. There is no customer document upload.
 
 | Mode | What you send | What create returns | When verification finishes |
 | --- | --- | --- | --- |
@@ -21,10 +18,10 @@ Place screening categories in a top-level `filters` object.
 
 Use [Webhooks](/webhooks) for `verification.completed` / `verification.failed`. Error payloads include `internal_error_provider` and `internal_error_message`.
 
-:::tip API Reference
+**API Reference**
+
 - [Business AML Screening](/api/single-compliance-screening#business-aml-screening) — schemas, examples, and playground
 - Create: `POST /api/v2/public/verifications/requests/business_aml_screening/`
-:::
 
 ## Verification Type
 

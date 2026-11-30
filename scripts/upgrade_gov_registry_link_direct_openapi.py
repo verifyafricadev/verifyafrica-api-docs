@@ -110,12 +110,13 @@ CHECKS: dict[str, dict] = {
         "summary": "Nigeria CAC Lookup",
         "country": "NG",
         "required": ["cac_number"],
-        "optional": ["registration_name"],
+        "optional": ["registration_name", "registration_type"],
         "selfie": False,
-        "sample": {"cac_number": "RC00000011"},
+        "sample": {"cac_number": "RC00000011", "registration_type": "RC"},
         "field_desc": {
             "cac_number": "CAC registration number (e.g. RC00000011).",
             "registration_name": "Optional registered business name.",
+            "registration_type": "Optional CAC registration type (e.g. `RC`, `BN`).",
         },
     },
     "ng_passport_verification": {
@@ -148,12 +149,13 @@ CHECKS: dict[str, dict] = {
     "gh_voter_card_lookup": {
         "summary": "Ghana Voter Card Lookup",
         "country": "GH",
-        "required": ["voter_id"],
+        "required": ["voter_id", "type"],
         "optional": ["first_name", "last_name", "date_of_birth", "selfie"],
         "selfie": True,
-        "sample": {"voter_id": "9001330422"},
+        "sample": {"voter_id": "9001330422", "type": "new_voters_card"},
         "field_desc": {
             "voter_id": "Ghana voter ID.",
+            "type": "Voter card type — `old_voters_card` or `new_voters_card`.",
             "first_name": "Optional first name for cross-validation.",
             "last_name": "Optional last name for cross-validation.",
             "date_of_birth": "Optional date of birth (YYYY-MM-DD).",
@@ -361,7 +363,7 @@ def build_description(vtype: str, meta: dict) -> str:
     return "\n".join(lines)
 
 
-def build_input_properties(meta: dict) -> dict:
+def build_input_properties(meta: dict, *, vtype: str | None = None) -> dict:
     props: dict = {
         "email": prop(
             "Link mode: required. Direct mode: optional customer email.",
@@ -372,7 +374,10 @@ def build_input_properties(meta: dict) -> dict:
             "type": "integer",
             "enum": [15, 30, 60, 120, 240, 1440],
             "default": 60,
-            "description": "Link mode only. Hosted link lifetime in minutes. Defaults to 60. Omit in direct mode.",
+            "description": (
+                "Link mode only. Hosted link lifetime in minutes. "
+                "Allowed: 15, 30, 60, 120, 240, or 1440 (24 hours). Defaults to 60. Omit in direct mode."
+            ),
         },
     }
     if meta["selfie"]:
@@ -394,10 +399,16 @@ def build_input_properties(meta: dict) -> dict:
         if key == "selfie":
             continue
         if key == "type":
+            if vtype == "gh_voter_card_lookup":
+                type_enum = ["old_voters_card", "new_voters_card"]
+            else:
+                # ke_phone_number_lookup (and any future phone-linked identity type)
+                type_enum = ["national_id", "passport"]
             props["type"] = {
                 "type": "string",
-                "enum": ["national_id", "passport"],
+                "enum": type_enum,
                 "description": meta["field_desc"].get(key, key),
+                "example": meta["sample"].get("type", type_enum[0]),
             }
             continue
         if key == "date_of_birth":
@@ -407,7 +418,10 @@ def build_input_properties(meta: dict) -> dict:
                 example=meta["sample"].get("date_of_birth", "1988-04-04"),
             )
             continue
-        props[key] = prop(meta["field_desc"].get(key, key))
+        extra = {}
+        if key in meta["sample"]:
+            extra["example"] = meta["sample"][key]
+        props[key] = prop(meta["field_desc"].get(key, key), **extra)
     return props
 
 
@@ -448,7 +462,7 @@ def build_request_schema(vtype: str, meta: dict) -> dict:
         "input_data": {
             "type": "object",
             "description": input_desc,
-            "properties": build_input_properties(meta),
+            "properties": build_input_properties(meta, vtype=vtype),
             "additionalProperties": False,
         },
     }
@@ -764,7 +778,7 @@ def upgrade_webhooks(spec: dict) -> None:
         completed["description"] = (
             "VerifyAfrica POSTs this event to your dashboard-configured webhook URL when a "
             "verification finishes successfully (`data.status` = `SUCCESS`).\n\n"
-            "The `event` field is provider-prefixed: `sf.verification.completed` (Shufti) or "
+            "The `event` field is provider-prefixed: `sf.verification.completed` (identity / screening) or "
             "`kr.verification.completed` (Korapay Identity / government registry).\n\n"
             "For unsuccessful outcomes, see `verification.failed`.\n\n"
             "Public API creates return `PENDING` immediately — use these webhooks (or poll GET) "
@@ -782,7 +796,7 @@ def upgrade_webhooks(spec: dict) -> None:
         default = examples.get("default", {})
         if isinstance(default.get("value"), dict):
             default["value"]["event"] = "sf.verification.completed"
-            default["summary"] = "Shufti — document / AML / address"
+            default["summary"] = "Document / AML / address"
         examples["government_registry"] = {
             "summary": "Korapay — government registry (NIN)",
             "value": GOV_WEBHOOK_COMPLETED,
@@ -794,7 +808,7 @@ def upgrade_webhooks(spec: dict) -> None:
         failed["description"] = (
             "VerifyAfrica POSTs this event when a verification does not succeed "
             "(`data.status` = `FAILED` or `ERROR`).\n\n"
-            "The `event` field is provider-prefixed: `sf.verification.failed` (Shufti) or "
+            "The `event` field is provider-prefixed: `sf.verification.failed` (identity / screening) or "
             "`kr.verification.failed` (Korapay Identity / government registry).\n\n"
             "For successful outcomes, see `verification.completed`.\n\n"
             "**Auth:** when webhook auth is enabled, requests include `Authorization: Bearer <webhook_token>`.\n\n"
@@ -809,7 +823,7 @@ def upgrade_webhooks(spec: dict) -> None:
         default = examples.get("default", {})
         if isinstance(default.get("value"), dict):
             default["value"]["event"] = "sf.verification.failed"
-            default["summary"] = "Shufti — document / AML / address"
+            default["summary"] = "Document / AML / address"
         examples["government_registry"] = {
             "summary": "Korapay — government registry (NIN)",
             "value": GOV_WEBHOOK_FAILED,

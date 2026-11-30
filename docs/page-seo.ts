@@ -8,7 +8,7 @@ export type PageSeo = {
 };
 
 export const PAGE_SEO: Record<string, PageSeo> = {
-	"/introduction": {
+	"/": {
 		title:
 			"VerifyAfrica: Identity Verification, Compliance Screening & Government Registry API",
 		description:
@@ -45,6 +45,19 @@ export const PAGE_SEO: Record<string, PageSeo> = {
 			"API errors",
 			"retryable errors",
 			"verification failed",
+		],
+	},
+	"/mixed-verification": {
+		title: "Mixed Verification",
+		description:
+			"Build multi-step hosted verification flows with templates, per-step configuration (document types, AML filters, face mode, GRC selfie), batch webhooks, and per-step billing.",
+		keywords: [
+			"mixed verification",
+			"multi-step KYC",
+			"verification templates",
+			"batch webhooks",
+			"custom verification",
+			"VerifyAfrica mixed",
 		],
 	},
 	"/endpoints/overview/identity-verification": {
@@ -257,9 +270,8 @@ export const PAGE_SEO: Record<string, PageSeo> = {
 };
 
 export function getPageSeo(pathname: string): PageSeo | undefined {
-	const normalized = pathname.replace(/\/$/, "") || "/introduction";
-	const path = normalized === "/" ? "/introduction" : normalized;
-	return PAGE_SEO[path];
+	const normalized = pathname.replace(/\/$/, "") || "/";
+	return PAGE_SEO[normalized];
 }
 
 export function getPageOgImage(page: PageSeo): string {

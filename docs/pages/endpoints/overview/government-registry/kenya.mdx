@@ -4,7 +4,11 @@ description: Government registry verification endpoints for Kenya.
 sidebar_label: 🇰🇪 Kenya
 ---
 
-# 🇰🇪 Kenya
+**Test vs production**
+
+On **test**, identity values are sandbox-specific — you must use the sandbox IDs listed in these docs. Real government IDs fail on test.
+
+On **production**, you can use any real government ID. Sandbox values do not work with live credentials.
 
 Official government registry checks for Kenya.
 
@@ -19,6 +23,19 @@ All checks in this country use the same product endpoint:
 Set `verification_type` to the identifier for the check you need. Retrieve results with `GET /api/v2/public/verifications/requests/?verification_id={verification_id}`.
 
 Every check supports **link** and **direct** mode. See [Government Registry Checks](../government-registry) for shared `mode`, selfie, billing, and webhook details.
+
+## Sandbox testing (required on test)
+
+On the **test** environment you must use sandbox IDs Real Kenyan IDs fail on test.
+
+| Check | `verification_type` | Request key | Valid | Invalid |
+| --- | --- | --- | --- | --- |
+| [National ID](../../ke-national-id-lookup) | `ke_national_id_lookup` | `national_id` | `25219766` | `00000000` |
+| [Passport](../../ke-passport-lookup) | `ke_passport_lookup` | `passport_number` | `A2011111` | `A0000000` |
+| [Tax PIN](../../ke-tax-pin-verification) | `ke_tax_pin_verification` | `tax_pin` | `A009274635J` | `A0000000000` |
+| [Phone lookup](../../ke-phone-number-lookup) | `ke_phone_number_lookup` | `phone_number` | `0723818211` | — |
+
+Phone lookup also requires `type` (`national_id` or `passport`). Full GRC sandbox tables: [Government Registry Checks](../government-registry#sandbox-testing-required-on-test).
 
 ## Endpoints
 

@@ -4,7 +4,11 @@ description: Government registry verification endpoints for Ghana.
 sidebar_label: 🇬🇭 Ghana
 ---
 
-# 🇬🇭 Ghana
+**Test vs production**
+
+On **test**, identity values are sandbox-specific — you must use the sandbox IDs listed in these docs. Real government IDs fail on test.
+
+On **production**, you can use any real government ID. Sandbox values do not work with live credentials.
 
 Official government registry checks for Ghana.
 
@@ -19,6 +23,19 @@ All checks in this country use the same product endpoint:
 Set `verification_type` to the identifier for the check you need. Retrieve results with `GET /api/v2/public/verifications/requests/?verification_id={verification_id}`.
 
 Every check supports **link** and **direct** mode. See [Government Registry Checks](../government-registry) for shared `mode`, selfie, billing, and webhook details.
+
+## Sandbox testing (required on test)
+
+On the **test** environment you must use sandbox IDs Real Ghanaian IDs fail on test.
+
+| Check | `verification_type` | Request key | Valid | Invalid |
+| --- | --- | --- | --- | --- |
+| [SSNIT](../../gh-ssnit-lookup) | `gh_ssnit_lookup` | `ssnit_number` | `C987464748977` | `C000000000000` |
+| [Driver's licence](../../gh-drivers-license-lookup) | `gh_drivers_license_lookup` | `license_number` | `070667` | `000000` |
+| [Passport](../../gh-passport-lookup) | `gh_passport_lookup` | `passport_number` | `G0000555` | `G0000000` |
+| [Voter card](../../gh-voter-card-lookup) | `gh_voter_card_lookup` | `voter_id` | `9001330422` | `0000000000` |
+
+Voter card also requires `type` (`old_voters_card` or `new_voters_card`). Full GRC sandbox tables: [Government Registry Checks](../government-registry#sandbox-testing-required-on-test).
 
 ## Endpoints
 
