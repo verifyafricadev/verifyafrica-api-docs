@@ -29,9 +29,10 @@ const config: ZudokuConfig = {
 	},
 	canonicalUrlOrigin: SITE_URL,
 	metadata: {
-		title: SITE_TITLE,
-		defaultTitle:
-			"VerifyAfrica: Identity Verification, Compliance Screening & Government Registry API",
+		// `%s` is replaced with each page's own title, e.g. "Webhooks | VerifyAfrica Docs".
+		// Without it every page shares one identical <title>.
+		title: `%s | ${SITE_TITLE}`,
+		defaultTitle: SITE_TITLE,
 		description: SITE_DESCRIPTION,
 		favicon: "/assets/brand/logo.svg",
 		generator: "Zudoku",
@@ -41,13 +42,23 @@ const config: ZudokuConfig = {
 		authors: [SITE_NAME],
 		creator: SITE_NAME,
 		publisher: SITE_NAME,
-		robots: "index, follow",
+		robots: "index, follow, max-image-preview:large, max-snippet:-1",
 	},
 	plugins: [seoPlugin],
 	sitemap: {
 		siteUrl: SITE_URL,
 		changefreq: "weekly",
 		priority: 0.7,
+		// Redirects and 400/404/500 pages are excluded automatically.
+		exclude: ["/api/~schemas"],
+	},
+	// Publishes /llms.txt, /llms-full.txt and a .md copy of each page so AI
+	// search tools (ChatGPT, Perplexity, Google AI Overviews) can read the docs.
+	docs: {
+		llms: {
+			llmsTxt: true,
+			llmsTxtFull: true,
+		},
 	},
 	navigation: endpointNavigation,
 	// Keep old /introduction bookmarks working; landing content lives at `/`.
