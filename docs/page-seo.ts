@@ -42,13 +42,15 @@ export const PAGE_SEO: Record<string, PageSeo> = {
 	"/webhooks": {
 		title: "Webhooks",
 		description:
-			"Receive verification.completed and verification.failed webhook events from VerifyAfrica. Setup, payload shape, authentication, retries and the async flow.",
+			"Receive VerifyAfrica webhooks for completed and failed verifications and ongoing AML monitoring updates. Setup, payload shape, retries and examples.",
 		keywords: [
 			"webhooks",
 			"verification.completed",
 			"verification.failed",
 			"webhook retries",
 			"async verification",
+			"sf.verification.status.changed",
+			"ongoing monitoring webhook",
 		],
 		parent: "/",
 	},
@@ -109,15 +111,15 @@ export const PAGE_SEO: Record<string, PageSeo> = {
 	"/endpoints/aml-screening": {
 		title: "AML Screening",
 		description:
-			"Screen individuals against global sanctions lists, PEP databases and adverse media with the VerifyAfrica AML API, with request and response examples.",
-		keywords: ["AML screening API", "sanctions screening", "PEP check", "adverse media"],
+			"Screen individuals against global sanctions lists, PEP databases and adverse media with the VerifyAfrica AML API, plus ongoing monitoring in Live.",
+		keywords: ["AML screening API", "sanctions screening", "PEP check", "adverse media", "ongoing AML monitoring"],
 		parent: "/endpoints/overview/compliance-screening",
 	},
 	"/endpoints/business-aml-screening": {
 		title: "Business AML Screening",
 		description:
-			"Screen companies and corporate entities against global sanctions lists and adverse media with the VerifyAfrica Business AML API.",
-		keywords: ["business AML screening", "corporate sanctions screening", "KYB AML", "adverse media"],
+			"Screen companies against global sanctions lists and adverse media with the VerifyAfrica Business AML API, with optional ongoing monitoring in Live.",
+		keywords: ["business AML screening", "corporate sanctions screening", "KYB AML", "adverse media", "ongoing business monitoring"],
 		parent: "/endpoints/overview/compliance-screening",
 	},
 	"/endpoints/kyb-screening": {
