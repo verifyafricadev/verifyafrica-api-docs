@@ -1421,6 +1421,16 @@
                             "type": "string",
                             "description": "Extra context used when assessing matches.",
                             "example": "Onboarding for a regulated account"
+                          },
+                          "ongoing": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "Live only. Keep screening the subject against watchlists."
+                          },
+                          "ongoing_adverse_media": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "Live only. Keep monitoring adverse media. Requires an adverse-media filter."
                           }
                         }
                       }
@@ -1844,6 +1854,16 @@
                             "type": "string",
                             "description": "Extra context used when assessing matches.",
                             "example": "Onboarding for a regulated account"
+                          },
+                          "ongoing": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "Live only. Keep screening the subject against watchlists."
+                          },
+                          "ongoing_adverse_media": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "Live only. Keep monitoring adverse media. Requires an adverse-media filter."
                           }
                         }
                       }
@@ -11257,6 +11277,7 @@
           "kr.verification.completed",
           "sf.verification.failed",
           "kr.verification.failed",
+          "sf.verification.status.changed",
           "batch.created",
           "batch.pending",
           "batch.processing",
@@ -11275,7 +11296,8 @@
           "batch.processing": "Mixed/bulk session has at least one step in flight.",
           "batch.partial": "Mixed/bulk session finished with mixed step outcomes.",
           "batch.failed": "Mixed/bulk session failed.",
-          "batch.error": "Mixed/bulk session errored."
+          "batch.error": "Mixed/bulk session errored.",
+          "sf.verification.status.changed": "Ongoing AML monitoring reported an update (`data.status` = `SUCCESS` or `FAILED`)."
         }
       },
       "VerificationStatus": {
@@ -11507,13 +11529,68 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "previous_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "SUCCESS",
+              "FAILED",
+              "PENDING",
+              "PROCESSING",
+              "ABANDONED",
+              "ERROR",
+              "PARTIAL",
+              null
+            ],
+            "description": "Status before the latest ongoing monitoring update."
+          },
+          "status_changed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Time of the latest ongoing monitoring update."
+          },
+          "status_change_reason": {
+            "type": "string",
+            "description": "`ongoing_monitoring`, or empty if there has been no update.",
+            "example": ""
+          },
+          "status_change_history": {
+            "type": "array",
+            "description": "Ongoing monitoring updates.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "from_status": {
+                  "type": "string"
+                },
+                "to_status": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "event": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       },
       "WebhookPayload": {
         "type": "object",
         "title": "WebhookPayload",
-        "description": "JSON body POSTed to your configured webhook URL.\n\nSource of truth for webhook `event` names and payload shape.\n\n- `event: sf.verification.completed` / `kr.verification.completed` with `status: success` when the check passed\n- `event: sf.verification.failed` / `kr.verification.failed` with `status: failure` when the check did not succeed\n\nGovernment registry checks use the **`kr.`** prefix (the identity provider).",
+        "description": "JSON body POSTed to your configured webhook URL.\n\nSource of truth for webhook `event` names and payload shape.\n\n- `event: sf.verification.completed` / `kr.verification.completed` with `status: success` when the check passed\n- `event: sf.verification.failed` / `kr.verification.failed` with `status: failure` when the check did not succeed\n\n- `event: sf.verification.status.changed` when ongoing AML monitoring reports an update; `status` follows `data.status`\n\nGovernment registry checks use the **`kr.`** prefix (the identity provider).",
         "required": [
           "status",
           "event",
@@ -11787,6 +11864,88 @@
                       "proofs_available": false
                     }
                   }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Acknowledge receipt. Any non-200 status is treated as a failed delivery and retried.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "received": {
+                      "type": "boolean",
+                      "example": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "verification.status.changed": {
+      "post": {
+        "operationId": "webhook-verification-status-changed",
+        "tags": [
+          "webhooks"
+        ],
+        "summary": "sf.verification.status.changed",
+        "description": "Sent when ongoing monitoring reports an update on an AML or Business AML check (Live only) and the refreshed result is terminal (`SUCCESS` or `FAILED`), even if the status did not change. The envelope `status` follows `data.status`.\n\n**Auth:** when webhook auth is enabled, requests include `Authorization: Bearer <webhook_token>`.\n\n**Your endpoint must return HTTP 200.** Non-200 responses are retried up to 3 times (30s delay).",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "description": "Present when webhook auth is enabled: `Bearer <webhook_token>`.",
+            "schema": {
+              "type": "string",
+              "example": "Bearer whsec_..."
+            }
+          },
+          {
+            "name": "Content-Type",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "application/json"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookPayload"
+              },
+              "example": {
+                "status": "failure",
+                "event": "sf.verification.status.changed",
+                "data": {
+                  "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                  "verification_type": "business_aml_screening",
+                  "status": "FAILED",
+                  "previous_status": "SUCCESS",
+                  "status_changed_at": "2026-11-30T10:00:00Z",
+                  "status_change_reason": "ongoing_monitoring",
+                  "status_change_history": [
+                    {
+                      "at": "2026-11-30T10:00:00Z",
+                      "from_status": "SUCCESS",
+                      "to_status": "FAILED",
+                      "reason": "ongoing_monitoring",
+                      "event": "verification.status.changed"
+                    }
+                  ]
                 }
               }
             }

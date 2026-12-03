@@ -62,6 +62,27 @@ Allowed filter values match [AML Screening](/endpoints/aml-screening).
 
 `rca_search` includes relatives and close associates. `alias_search` matches known aliases. Both default to `true`.
 
+## Ongoing monitoring
+
+Ongoing monitoring keeps screening the subject after the first result. It is available in **Live** only, in both link and direct mode. Test requests that enable it are rejected with a validation error.
+
+| Parameter (inside `aml_for_businesses`) | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ongoing` | boolean | `false` | Keep screening the subject against watchlists. |
+| `ongoing_adverse_media` | boolean | `false` | Keep monitoring adverse media. Requires `adverse-media` (or an `adverse-media-*` value) in `filters`. |
+
+```json
+{
+  "filters": { "filters": ["sanction", "adverse-media"] },
+  "aml_for_businesses": {
+    "ongoing": true,
+    "ongoing_adverse_media": true
+  }
+}
+```
+
+When a monitored status changes, your webhook receives [`sf.verification.status.changed`](/webhooks#ongoing-monitoring-updates).
+
 ## Link mode example
 
 ```json
